@@ -6,7 +6,7 @@ apache-airflow-providers-apache-spark==4.6.0
 # Data & I/O
 pandas==2.1.3
 polars==0.19.12
-requests==2.31.0
+requests==2.33.0
 beautifulsoup4==4.12.2
 elasticsearch==8.10.0
 

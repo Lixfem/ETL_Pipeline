@@ -1,0 +1,45 @@
+# Spark Configuration
+
+spark:
+  app_name: "ETL-Pipeline"
+  
+  master: "spark://localhost:7077"  # Update for production
+  
+  # Memory configuration
+  driver:
+    memory: "1g"
+    cores: 1
+  
+  executor:
+    memory: "2g"
+    cores: 2
+    instances: 2
+  
+  # SQL Configuration
+  sql:
+    shuffle:
+      partitions: 200
+    adaptive:
+      enabled: true
+  
+  # Serialization
+  serializer: "org.apache.spark.serializer.KryoSerializer"
+  
+  # Streaming (if needed)
+  streaming:
+    kafka:
+      enabled: false
+
+# Partitioning strategy
+partitioning:
+  strategy: "date"  # date, hash, range
+  columns:
+    - "year"
+    - "month"
+    - "day"
+
+# Data quality checks
+quality:
+  null_check_enabled: true
+  duplicate_check_enabled: true
+  schema_validation_enabled: true

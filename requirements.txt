@@ -1,0 +1,44 @@
+# Core ETL
+pyspark==3.5.0
+apache-airflow==2.8.0
+apache-airflow-providers-apache-spark==4.6.0
+
+# Data & I/O
+pandas==2.1.3
+polars==0.19.12
+requests==2.31.0
+beautifulsoup4==4.12.2
+elasticsearch==8.10.0
+
+# Storage
+boto3==1.28.85
+minio==7.2.0
+
+# Databases
+psycopg2-binary==2.9.9
+pymongo==4.6.0
+sqlalchemy==2.0.23
+
+# Logging & Monitoring
+python-logging-loki==0.3.2
+prometheus-client==0.19.0
+
+# Testing
+pytest==7.4.3
+pytest-cov==4.1.0
+pytest-mock==3.12.0
+
+# Configuration & Secrets
+python-dotenv==1.0.0
+pydantic==2.5.0
+
+# Utils
+click==8.1.7
+pyyaml==6.0.1
+python-dateutil==2.8.2
+
+# Development
+black==23.12.0
+flake8==6.1.0
+isort==5.13.2
+mypy==1.7.1

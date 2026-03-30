@@ -1,0 +1,153 @@
+version: "3.8"
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: etl_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: etl_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - etl_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MinIO S3-compatible storage
+  minio:
+    image: minio/minio:latest
+    container_name: etl_minio
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    networks:
+      - etl_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Apache Spark Master
+  spark-master:
+    image: bitnami/spark:3.5.0
+    container_name: etl_spark_master
+    environment:
+      SPARK_MODE: master
+      SPARK_RPC_AUTHENTICATION_ENABLED: "no"
+      SPARK_RPC_ENCRYPTION_ENABLED: "no"
+      SPARK_USER: spark
+    ports:
+      - "7077:7077"
+      - "8080:8080"
+    networks:
+      - etl_network
+
+  # Apache Spark Worker
+  spark-worker:
+    image: bitnami/spark:3.5.0
+    container_name: etl_spark_worker
+    environment:
+      SPARK_MODE: worker
+      SPARK_MASTER_URL: spark://spark-master:7077
+      SPARK_USER: spark
+    ports:
+      - "8081:8081"
+    depends_on:
+      - spark-master
+    networks:
+      - etl_network
+
+  # Apache Airflow
+  airflow:
+    image: apache/airflow:2.8.0-python3.10
+    container_name: etl_airflow
+    environment:
+      AIRFLOW_HOME: /home/airflow/airflow
+      AIRFLOW__CORE__SQL_ALCHEMY_CONN: postgresql+psycopg2://postgres:postgres@postgres:5432/etl_db
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__UNIT_TEST_MODE: "False"
+      AIRFLOW__CORE__FERNET_KEY: "v1Rr3TfJ7kL9mN2qP5sT8vW1xY4zB6cD"
+      PYTHONPATH: /app
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./dags:/home/airflow/airflow/dags
+      - ./src:/app/src
+      - airflow_logs:/home/airflow/airflow/logs
+      - airflow_plugins:/home/airflow/airflow/plugins
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - etl_network
+    command: bash -c "airflow db init && airflow webserver"
+
+  # Airflow Scheduler
+  airflow-scheduler:
+    image: apache/airflow:2.8.0-python3.10
+    container_name: etl_airflow_scheduler
+    environment:
+      AIRFLOW_HOME: /home/airflow/airflow
+      AIRFLOW__CORE__SQL_ALCHEMY_CONN: postgresql+psycopg2://postgres:postgres@postgres:5432/etl_db
+      PYTHONPATH: /app
+    volumes:
+      - ./dags:/home/airflow/airflow/dags
+      - ./src:/app/src
+      - airflow_logs:/home/airflow/airflow/logs
+    depends_on:
+      - airflow
+    networks:
+      - etl_network
+    command: airflow scheduler
+
+  # ETL Application
+  etl-app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: etl_app
+    environment:
+      PYTHONUNBUFFERED: "1"
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: etl_db
+      SPARK_MASTER: spark://spark-master:7077
+    depends_on:
+      - postgres
+      - minio
+      - spark-master
+    networks:
+      - etl_network
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+
+volumes:
+  postgres_data:
+  minio_data:
+  airflow_logs:
+  airflow_plugins:
+
+networks:
+  etl_network:
+    driver: bridge

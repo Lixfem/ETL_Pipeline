@@ -1,0 +1,28 @@
+# Airflow Configuration
+
+airflow:
+  # Core settings
+  core:
+    load_examples: false
+    unit_test_mode: false
+    max_active_tasks_per_dag: 16
+    parallelism: 32
+    dag_concurrency: 16
+  
+  # Scheduler settings
+  scheduler:
+    catchup_by_default: false
+    dag_dir_list_interval: 300
+    max_tis_per_query: 1000
+  
+  # Email (optional)
+  email:
+    enabled: true
+    mail_from: "airflow@example.com"
+
+# DAG defaults
+defaults:
+  owner: "africa-tech-up"
+  retries: 2
+  retry_delay_minutes: 5
+  max_active_runs: 1

@@ -29,7 +29,7 @@ pytest-cov==4.1.0
 pytest-mock==3.12.0
 
 # Configuration & Secrets
-python-dotenv==1.0.0
+python-dotenv==1.2.2
 pydantic==2.5.0
 
 # Utils
